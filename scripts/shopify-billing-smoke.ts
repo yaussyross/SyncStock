@@ -108,6 +108,22 @@ assert.equal(
   "declining or leaving Shopify pricing without a paid contract must preserve the free trial"
 );
 
+// Shopify returned this exact price shape for the active TEST store Solo contract.
+// Price.active describes the price version, not the subscription's status.
+const liveTestStoreSolo = subscription("0.0", { handle: "solo", currency: "USD", active: false });
+assert.equal(
+  shopifyBillingPatch(trialState, liveTestStoreSolo)?.planTier,
+  "starter",
+  "activeSubscription's canonical Solo handle must map even when its price version is inactive"
+);
+assert.equal(
+  shopifyBillingPatch(trialState, liveTestStoreSolo)?.subscriptionStatus,
+  "active"
+);
+const conflictingCanonicalItems = subscription("0.0", { handle: "solo", active: false });
+conflictingCanonicalItems.items.push(subscription("29.00", { handle: "scale" }).items[0]!);
+assert.equal(planTierForShopifySubscription(conflictingCanonicalItems), null);
+
 const approvedReviewerSolo = subscription("0.00", { handle: "solo", currency: "CAD" });
 assert.equal(
   shopifyBillingPatch(trialState, approvedReviewerSolo)?.planTier,
