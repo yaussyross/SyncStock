@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { ActiveShopifySubscription, planTierForShopifySubscription, shopifyBillingPatch, shopifyPricingUrl } from "../src/lib/shopify-billing";
+import type { ActiveShopifySubscription } from "../src/lib/shopify-billing";
+import { planTierForShopifySubscription, shopifyBillingPatch, shopifyPricingUrl } from "../src/lib/shopify-billing";
 
 function subscription(
   amount: string,
@@ -105,6 +106,25 @@ assert.equal(
   shopifyBillingPatch(trialState, null),
   null,
   "declining or leaving Shopify pricing without a paid contract must preserve the free trial"
+);
+
+const approvedReviewerSolo = subscription("0.00", { handle: "solo", currency: "CAD" });
+assert.equal(
+  shopifyBillingPatch(trialState, approvedReviewerSolo)?.planTier,
+  "starter",
+  "an approved no-charge Solo contract must replace Trial even when the price currency is CAD"
+);
+assert.equal(
+  planTierForShopifySubscription(subscription("0.00", { handle: "constructor" })),
+  null,
+  "unknown handles must not resolve through the object prototype"
+);
+const subscriptionWithTwoItems = subscription("0.00", { handle: "solo", currency: "CAD" });
+subscriptionWithTwoItems.items.unshift(subscription("49.00").items[0]!);
+assert.equal(
+  planTierForShopifySubscription(subscriptionWithTwoItems),
+  "starter",
+  "a recognized plan handle must take precedence over amount-only fallback"
 );
 
 const paidState = {
