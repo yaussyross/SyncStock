@@ -56,19 +56,23 @@ export function shopifyPricingUrl(shopDomain: string) {
 
 export function planTierForShopifySubscription(subscription: ActiveShopifySubscription): ShopifyPlanTier | null {
   if (subscription.billingPeriod !== "EVERY_30_DAYS") return null;
-  const flat = subscription.items.find(
-    (item) => item.price.__typename === "FlatRatePrice" && item.price.active && item.price.currency === "USD" && item.price.amount
+  const activeFlatRates = subscription.items.filter(
+    (item) => item.price.__typename === "FlatRatePrice" && item.price.active
   );
-  if (!flat) return null;
 
-  // Shopify creates no-charge development-store contracts with an effective
-  // recurring amount of $0. The subscription item handle remains the plan
-  // handle, so use it as the canonical mapping and keep amount matching as a
-  // production/backward-compatible fallback.
-  const handleTier = PLAN_TIER_BY_HANDLE[flat.handle.trim().toLowerCase()];
-  if (handleTier) return handleTier;
+  // The authenticated Partner API contract supplies plan identity. Currency
+  // and effective amount describe the charge, not which plan was approved.
+  const mappedTiers = new Set<ShopifyPlanTier>();
+  for (const item of activeFlatRates) {
+    const handle = item.handle.trim().toLowerCase();
+    if (Object.hasOwn(PLAN_TIER_BY_HANDLE, handle)) mappedTiers.add(PLAN_TIER_BY_HANDLE[handle]);
+  }
+  if (mappedTiers.size > 1) return null;
+  if (mappedTiers.size === 1) return mappedTiers.values().next().value ?? null;
 
-  if (!flat.price.amount) return null;
+  // Legacy fallback for older USD contracts without a canonical plan handle.
+  const flat = activeFlatRates.find((item) => item.price.currency === "USD" && item.price.amount);
+  if (!flat?.price.amount) return null;
   const amount = Number(flat.price.amount);
   if (amount === 8) return "starter";
   if (amount === 29) return "growth";
