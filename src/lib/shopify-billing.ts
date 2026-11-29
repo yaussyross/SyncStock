@@ -56,14 +56,13 @@ export function shopifyPricingUrl(shopDomain: string) {
 
 export function planTierForShopifySubscription(subscription: ActiveShopifySubscription): ShopifyPlanTier | null {
   if (subscription.billingPeriod !== "EVERY_30_DAYS") return null;
-  const activeFlatRates = subscription.items.filter(
-    (item) => item.price.__typename === "FlatRatePrice" && item.price.active
-  );
+  const flatRates = subscription.items.filter((item) => item.price.__typename === "FlatRatePrice");
 
-  // The authenticated Partner API contract supplies plan identity. Currency
-  // and effective amount describe the charge, not which plan was approved.
+  // activeSubscription establishes contract status. The item's price.active
+  // marks the catalog price version, not whether this contract is active.
+  // Match authenticated monthly plan handles even on an inactive price version.
   const mappedTiers = new Set<ShopifyPlanTier>();
-  for (const item of activeFlatRates) {
+  for (const item of flatRates) {
     const handle = item.handle.trim().toLowerCase();
     if (Object.hasOwn(PLAN_TIER_BY_HANDLE, handle)) mappedTiers.add(PLAN_TIER_BY_HANDLE[handle]);
   }
@@ -71,7 +70,7 @@ export function planTierForShopifySubscription(subscription: ActiveShopifySubscr
   if (mappedTiers.size === 1) return mappedTiers.values().next().value ?? null;
 
   // Legacy fallback for older USD contracts without a canonical plan handle.
-  const flat = activeFlatRates.find((item) => item.price.currency === "USD" && item.price.amount);
+  const flat = flatRates.find((item) => item.price.active && item.price.currency === "USD" && item.price.amount);
   if (!flat?.price.amount) return null;
   const amount = Number(flat.price.amount);
   if (amount === 8) return "starter";
