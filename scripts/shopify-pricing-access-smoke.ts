@@ -75,7 +75,8 @@ async function main() {
   const processor = loadSource("src/lib/sync.ts", {
     "./quota": { getQuotaState: () => ({ allowed: true }) },
     "./db": { db: {
-      syncLog: { findUnique: async () => ({ id: "sync-log", status: "pending" }),
+      syncLog: { findUnique: async () => ({ id: "sync-log", status: "pending", updatedAt: new Date() }),
+        updateMany: async ({ data }: any) => { status = data.status ?? status; return { count: 1 }; },
         update: async ({ data }: any) => { status = data.status ?? status; } },
       user: { findUnique: async () => ({ id: "reinstalled-user" }) },
       productMapping: { findMany: async () => mappingRows },
@@ -91,6 +92,7 @@ async function main() {
     }) },
   });
   const order = { id: "order-1", name: "#1001", currency: "USD", total_tax: "0",
+    financial_status: "PAID", cancelled_at: null, total_refunded: "0", has_more_lines: false, taxes_included: false,
     line_items: [{ variant_id: "variant-1", title: "Test product", quantity: 1, price: "10.00" }] };
   await processor.processOrderSync("reinstalled-user", order);
   assert.equal(status, "skipped_no_mapping", "Plan selection must not bypass mapping requirements");

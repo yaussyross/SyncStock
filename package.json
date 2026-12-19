@@ -29,7 +29,8 @@
     "test:qbo-return-handle": "tsx scripts/qbo-return-handle-smoke.ts",
     "test:embedded-retry": "tsx scripts/embedded-retry-smoke.ts",
     "test:embedded-sync-recovery": "tsx scripts/embedded-sync-recovery-smoke.ts",
-    "test:queue-recovery": "tsx scripts/queue-recovery-smoke.ts",
+    "test:queue-recovery": "tsx scripts/queue-recovery-smoke.ts && node scripts/ci-order-check.mjs",
+    "test:launch-safety": "node scripts/dependency-smoke.cjs && node scripts/qbo-refresh-smoke.mjs && node scripts/qbo-consent-smoke.mjs && node scripts/embedded-status-logging-smoke.mjs && node scripts/order-integrity-smoke.mjs",
     "test:shop-redaction": "node --import tsx scripts/shopify-shop-redaction-smoke.ts",
     "test:shopify-pricing-access": "node --import tsx scripts/shopify-pricing-access-smoke.ts"
   },
@@ -37,17 +38,17 @@
     "@prisma/client": "^5.20.0",
     "@vercel/oidc": "^3.8.7",
     "bullmq": "^5.13.2",
-    "intuit-oauth": "^4.1.0",
+    "intuit-oauth": "https://codeload.github.com/intuit/oauth-jsclient/tar.gz/2d93c0e57bb1211f6645dbacc9f3c93c3b1756ed",
     "ioredis": "^5.4.1",
     "jose": "^6.2.12",
     "jsonwebtoken": "^9.0.2",
-    "next": "15.5.28",
+    "next": "15.5.31",
     "node-quickbooks": "^2.0.44",
     "prisma": "^5.20.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "stripe": "^16.12.0",
-    "zod": "^3.23.8"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/jsonwebtoken": "^9.0.7",
@@ -58,10 +59,18 @@
   },
   "overrides": {
     "node-quickbooks": {
-      "underscore": "1.13.8"
+      "underscore": "1.13.8",
+      "uuid": "11.1.1",
+      "fast-xml-parser": "5.12.1"
     },
     "next": {
       "postcss": "8.5.32"
+    },
+    "@vercel/cli-config": {
+      "zod": "$zod"
+    },
+    "bullmq": {
+      "semver": "7.8.6"
     }
   }
 }

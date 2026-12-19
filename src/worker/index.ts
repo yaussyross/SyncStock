@@ -117,6 +117,7 @@ type RecoverableJob = {
   syncLogId: string;
   attempts: number;
   status: string;
+  version?: number;
 };
 
 async function recoverDurableJobs() {
@@ -150,10 +151,15 @@ async function recoverDurableJobs() {
     for (const job of jobs) {
       const priorAttempts = Number.isFinite(job.attempts) ? Math.max(0, job.attempts) : 0;
       const remainingAttempts = Math.max(1, 5 - priorAttempts);
+      const options = { jobId: `sync-${job.syncLogId}`, attempts: remainingAttempts };
+      // Retained completed/failed BullMQ IDs must not hide a crashed processor.
+      if (job.status === "processing" && job.version != null) {
+        options.jobId += `-recover-${job.version}`;
+      }
       await syncQueue.add(
         "sync-order",
         { userId: String(job.userId), syncLogId: String(job.syncLogId) },
-        { jobId: `sync-${job.syncLogId}`, attempts: remainingAttempts }
+        options
       );
       recovered += 1;
     }

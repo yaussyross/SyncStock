@@ -36,19 +36,27 @@ export async function getQboClientForUser(userId: string): Promise<QuickBooks> {
       environment: process.env.QBO_ENVIRONMENT as "sandbox" | "production",
       redirectUri: `${process.env.APP_URL}/api/auth/qbo/callback`,
     });
-    oauthClient.setToken({ refresh_token: refreshToken } as any);
-
-    const refreshed = await oauthClient.refresh();
+    // The saved connection has no refresh-token lifetime. Let Intuit validate the grant.
+    const refreshed = await oauthClient.refreshUsingToken(refreshToken);
     const newToken = refreshed.getJson();
+    if (!newToken?.access_token || !newToken?.refresh_token ||
+        !Number.isFinite(Number(newToken.expires_in)) || Number(newToken.expires_in) <= 0) {
+      throw new Error("QuickBooks returned an incomplete token response.");
+    }
 
-    await db.qboConnection.update({
-      where: { userId },
+    // A delayed refresh must never replace a newer connection or a rotated grant.
+    const saved = await db.qboConnection.updateMany({
+      where: { id: conn.id, userId, realmId: conn.realmId, refreshToken: conn.refreshToken, accessToken: conn.accessToken },
       data: {
         accessToken: encrypt(newToken.access_token),
         refreshToken: encrypt(newToken.refresh_token),
         tokenExpiry: new Date(Date.now() + newToken.expires_in * 1000),
       },
     });
+
+    if (saved.count !== 1) {
+      throw new Error("The QuickBooks connection changed during refresh. Retry with the current connection.");
+    }
 
     accessToken = newToken.access_token;
     refreshToken = newToken.refresh_token;
@@ -94,9 +102,18 @@ export function findSalesReceiptByDocNumber(qbo: QuickBooks, docNumber: string):
   return new Promise((resolve, reject) => {
     qbo.findSalesReceipts({ DocNumber: docNumber }, (err: any, result: any) => {
       if (err) return reject(err);
-      const receipts = result?.QueryResponse?.SalesReceipt ?? result?.SalesReceipt ?? result;
-      if (Array.isArray(receipts)) return resolve(receipts[0] ?? null);
-      resolve(receipts?.Id ? receipts : null);
+      // An empty QueryResponse is valid. An unrecognizable result is not evidence
+      // that a receipt is missing, so never create against an ambiguous lookup.
+      const raw = result?.QueryResponse?.SalesReceipt ?? result?.SalesReceipt ??
+        (result?.QueryResponse ? [] : result);
+      const receipts = Array.isArray(raw) ? raw : [raw];
+      if (receipts.length > 1 || (receipts.length === 1 &&
+        (!receipts[0]?.Id || (receipts[0].DocNumber && receipts[0].DocNumber !== docNumber)))) {
+        return reject(Object.assign(new Error(
+          `QuickBooks did not return a unique, identifiable receipt for ${docNumber}. Review existing transactions before retrying.`
+        ), { code: "SS_RECEIPT_REVIEW" }));
+      }
+      resolve(receipts[0] ?? null);
     });
   });
 }
