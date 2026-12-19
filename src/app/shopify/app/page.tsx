@@ -64,6 +64,7 @@ async function shopifyFetch(path: string, init: RequestInit = {}) {
 export default function ShopifyAppHome() {
   const [status, setStatus] = useState<EmbeddedStatus | null>(null);
   const [error, setError] = useState("");
+  const [qboNotice, setQboNotice] = useState("");
   const [busy, setBusy] = useState("Initializing SyncStock…");
   const [variants, setVariants] = useState<ShopifyVariant[]>([]);
   const [qboItems, setQboItems] = useState<QboItem[]>([]);
@@ -78,6 +79,10 @@ export default function ShopifyAppHome() {
 
   useEffect(() => {
     let cancelled = false;
+    const result = new URLSearchParams(window.location.search).get("syncstock_qbo");
+    if (result === "cancelled") setQboNotice("QuickBooks access was declined. SyncStock kept your existing settings. You can try again here.");
+    if (result === "exchange") setQboNotice("SyncStock could not complete the QuickBooks connection. Try again here. If the problem persists, contact support.");
+    if (result === "incomplete") setQboNotice("QuickBooks could not finish connecting. Please try again from this page.");
     (async () => {
       try {
         setBusy("Connecting this Shopify store…");
@@ -97,6 +102,7 @@ export default function ShopifyAppHome() {
 
   async function connectQuickBooks() {
     setError("");
+    setQboNotice("");
     setBusy("Opening QuickBooks…");
     try {
       const data = await shopifyFetch("/api/shopify/embedded/qbo-start", { method: "POST" });
@@ -268,6 +274,13 @@ export default function ShopifyAppHome() {
               <strong style={{ display: "block", marginTop: 8 }}>
                 {status.quickbooks.requiresReconnect ? "Reconnect required" : status.quickbooks.connected ? "Connected" : "Not connected"}
               </strong>
+              {qboNotice && <p role="status" style={{ marginTop: 8 }}>{qboNotice}</p>}
+              {!status.quickbooks.connected && (
+                <p style={{ marginTop: 8, fontSize: 14 }}>
+                  Sign in as a QuickBooks Online company admin or primary admin. Select the company you want to sync.
+                  If Intuit asks you to assign a new app admin, proceed only with permission to replace the current one.
+                </p>
+              )}
               {!status.quickbooks.connected && (
                 <button className="btn btn-small" style={{ marginTop: 12 }} onClick={connectQuickBooks}>
                   {status.quickbooks.requiresReconnect ? "Reconnect QuickBooks" : "Connect QuickBooks"}

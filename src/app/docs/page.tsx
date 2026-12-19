@@ -17,8 +17,12 @@ export default function DocsPage() {
 
       <h2>2. Connect QuickBooks Online</h2>
       <p>
-        Select Connect QuickBooks and authorize the QuickBooks company you want SyncStock to use.
-        Return to the embedded App Home after authorization and confirm the connection shows as connected.
+        Select Connect QuickBooks and sign in as a QuickBooks Online company admin or primary admin.
+        Choose the company you want to sync and approve access. If the company is missing, check that
+        the Intuit account you used has admin access to that company. If you see Assign admin, confirm
+        with the current app admin before continuing. Replacing them can remove their settings.
+        Return to SyncStock in Shopify
+        Admin and open Map products to confirm that the QuickBooks catalog loads.
       </p>
 
       <h2>3. Map products</h2>
