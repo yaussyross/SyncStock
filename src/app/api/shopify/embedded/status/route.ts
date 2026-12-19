@@ -14,8 +14,8 @@ export async function GET() {
   try {
     await refreshShopifyBillingForUser(user.id);
     user = (await db.user.findUnique({ where: { id: user.id } })) ?? user;
-  } catch (error) {
-    console.warn("[embedded billing] Could not refresh Shopify billing state", error);
+  } catch {
+    console.warn("[embedded billing] Could not refresh Shopify billing state");
   }
 
   const [shopify, qbo, mappingCount, logs, adjustments] = await Promise.all([
@@ -38,9 +38,9 @@ export async function GET() {
       // when the stored token is near expiry. A rejected refresh token means the
       // merchant must explicitly authorize QuickBooks again.
       await getQboClientForUser(user.id);
-    } catch (error) {
+    } catch {
       qboRequiresReconnect = true;
-      console.warn("[embedded qbo] QuickBooks authorization requires reconnect", error);
+      console.warn("[embedded qbo] QuickBooks authorization requires reconnect");
     }
   }
 

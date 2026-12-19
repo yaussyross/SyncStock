@@ -113,3 +113,9 @@ Unsupported accounting treatments stay blocked until explicitly modeled and sand
 - Shopify has received both fixes. Keep the embedded review flow and QuickBooks sandbox intact pending a decision.
 - Use /quickbooks, /quickbooks/connect and /quickbooks/disconnected for Intuit production app details after verifying the deployed pages. Opening a page cannot authorize, revoke or change a connection.
 - Public acquisition links offer an email inquiry while installation is closed. Leave SHOPIFY_APP_STORE_URL unset until the listing, production books, billing, receipt and retry checks are verified and public onboarding is authorized. Then use the exact https://apps.shopify.com/ listing URL and rebuild. Removing the variable and rebuilding restores the inquiry links. This variable only controls the public site.
+
+## Release candidate pending separate validation
+- Keep this candidate separate from the reviewer deployment. It changes QuickBooks refresh, dependency versions and order processing. It requires coordinated web and worker releases.
+- Use npm run test:launch-safety with Node 24. CI also tests concurrent and stale jobs on its own disposable PostgreSQL database. No live financial provider is part of the suite.
+- The Intuit 4.2.6 source is pinned to the official commit with a lockfile digest. Recheck the published npm version before replacing that pin. Check both npm audit and provider compatibility on changes.
+- Before enabling live access, isolate credentials and storage from review, check the authorized company, reconcile a supported receipt and its replay, and verify the installed plan and quota. Hold ambiguous results for manual review.

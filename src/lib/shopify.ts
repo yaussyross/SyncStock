@@ -196,6 +196,10 @@ export async function fetchShopifyOrderForRetry(
       legacyResourceId: string;
       name: string;
       currencyCode?: string;
+      taxesIncluded: boolean;
+      cancelledAt: string | null;
+      displayFinancialStatus: string | null;
+      totalRefundedSet: { shopMoney: { amount: string } };
       totalPriceSet?: { shopMoney?: { amount?: string } };
       totalTaxSet?: { shopMoney?: { amount?: string } };
       totalDiscountsSet?: { shopMoney?: { amount?: string } };
@@ -204,6 +208,7 @@ export async function fetchShopifyOrderForRetry(
       currentTotalDutiesSet?: { shopMoney?: { amount?: string } } | null;
       currentTotalAdditionalFeesSet?: { shopMoney?: { amount?: string } } | null;
       lineItems?: {
+        pageInfo: { hasNextPage: boolean };
         nodes?: Array<{
           sku?: string | null;
           title: string;
@@ -222,6 +227,10 @@ export async function fetchShopifyOrderForRetry(
           legacyResourceId
           name
           currencyCode
+          taxesIncluded
+          cancelledAt
+          displayFinancialStatus
+          totalRefundedSet { shopMoney { amount } }
           totalPriceSet { shopMoney { amount } }
           totalTaxSet { shopMoney { amount } }
           totalDiscountsSet { shopMoney { amount } }
@@ -230,6 +239,7 @@ export async function fetchShopifyOrderForRetry(
           currentTotalDutiesSet { shopMoney { amount } }
           currentTotalAdditionalFeesSet { shopMoney { amount } }
           lineItems(first: 250) {
+            pageInfo { hasNextPage }
             nodes {
               sku
               title
@@ -247,12 +257,21 @@ export async function fetchShopifyOrderForRetry(
   const order = data.order;
   if (!order) throw new Error("Shopify order was not found");
 
+  if (String(order.legacyResourceId) !== legacyOrderId) {
+    throw new Error("Shopify returned a different order");
+  }
+
   const moneySet = (value?: { shopMoney?: { amount?: string } } | null) => value?.shopMoney?.amount ?? "0";
 
   return {
     id: String(order.legacyResourceId),
     name: order.name,
     currency: order.currencyCode ?? null,
+    taxes_included: order.taxesIncluded,
+    cancelled_at: order.cancelledAt,
+    financial_status: order.displayFinancialStatus,
+    total_refunded: order.totalRefundedSet?.shopMoney?.amount,
+    has_more_lines: order.lineItems?.pageInfo?.hasNextPage,
     total_price: moneySet(order.totalPriceSet),
     total_tax: moneySet(order.totalTaxSet),
     total_discounts: moneySet(order.totalDiscountsSet),

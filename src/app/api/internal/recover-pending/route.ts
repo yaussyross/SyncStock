@@ -56,9 +56,11 @@ export async function POST(req: NextRequest) {
 
   const jobs = await db.syncLog.findMany({
     where: {
+      qboInvoiceId: null,
       OR: [
         { status: { in: ["pending", "queue_failed"] } },
         { status: "failed", attempts: { lt: 5 } },
+        { status: "processing", updatedAt: { lt: new Date(Date.now() - 15 * 60_000) } },
       ],
     },
     select: {
@@ -66,6 +68,7 @@ export async function POST(req: NextRequest) {
       userId: true,
       attempts: true,
       status: true,
+      updatedAt: true,
     },
     orderBy: { updatedAt: "asc" },
     take: 500,
@@ -77,6 +80,7 @@ export async function POST(req: NextRequest) {
       syncLogId: job.id,
       attempts: job.attempts,
       status: job.status,
+      version: job.updatedAt.getTime(),
     })),
   });
 }
