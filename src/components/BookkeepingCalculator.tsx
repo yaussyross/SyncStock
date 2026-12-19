@@ -47,7 +47,8 @@ export default function BookkeepingCalculator() {
           </div>
           <p className="pricing-note">This estimates time value, not cash savings or guaranteed performance. Setup, exception review, refunds, and other bookkeeping work still take time. Tax and other software costs are excluded.</p>
         </> : <p role="alert">Enter valid nonnegative values within the displayed limits. Orders must be a whole number and the percentage must be 0–100.</p>}
-        <a className="btn" href="/signup?source=bookkeeping-calculator">Start with 20 free orders</a>
+        <p>Start with 20 free orders when you install SyncStock through Shopify.</p>
+        <a className="btn" href="/#pricing">See pricing and availability</a>
         <p className="pricing-note">SyncStock is in initial release for supported paid-order sales receipts with explicit mappings, reconciliation checks, and visible retry state.</p>
       </div>
     </div>

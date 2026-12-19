@@ -108,3 +108,8 @@ Unsupported accounting treatments stay blocked until explicitly modeled and sand
 - Do not ask Ross to repeat already-completed generic Shopify production/distribution screenshots.
 - Escalate only a specific human-only Shopify, credential, legal/business, or payment barrier.
 - Do not ask for secrets in normal chat when a secure connector/credential flow is available.
+
+## December 19 public setup
+- Shopify has received both fixes. Keep the embedded review flow and QuickBooks sandbox intact pending a decision.
+- Use /quickbooks, /quickbooks/connect and /quickbooks/disconnected for Intuit production app details after verifying the deployed pages. Opening a page cannot authorize, revoke or change a connection.
+- Public acquisition links offer an email inquiry while installation is closed. Leave SHOPIFY_APP_STORE_URL unset until the listing, production books, billing, receipt and retry checks are verified and public onboarding is authorized. Then use the exact https://apps.shopify.com/ listing URL and rebuild. Removing the variable and rebuilding restores the inquiry links. This variable only controls the public site.

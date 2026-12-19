@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { publicListing } from "@/lib/shopify-admin-link";
 import Footer from "@/components/Footer";
 
 export const metadata: Metadata = {
@@ -40,6 +41,10 @@ const plans = [
 ];
 
 export default function LandingPage() {
+  const listing = publicListing(process.env.SHOPIFY_APP_STORE_URL);
+  const target = listing ?? "mailto:yaussyross@gmail.com?subject=SyncStock%20launch%20notification";
+  const action = listing ? "Install on Shopify" : "Request a launch email";
+
   return (
     <>
       <main className="launch-site">
@@ -53,21 +58,21 @@ export default function LandingPage() {
               <a href="#product">Product</a>
               <a href="#pricing">Pricing</a>
               <a href="/tools/bookkeeping-cost">Free calculator</a>
-              <a href="/feedback">Feedback</a>
               <a href="/login">Sign in</a>
-              <a href="/signup" className="btn btn-small">Start with 20 free</a>
+              <a href="/quickbooks">Shopify Admin</a>
+              <a href={target} className="btn btn-small">{listing ? "Install" : "Get notified"}</a>
             </div>
           </nav>
 
           <section className="hero launch-hero">
             <div className="hero-copy">
-              <div className="kicker"><span className="status-dot" /> Initial release · accepting merchants</div>
+              <div className="kicker"><span className="status-dot" /> {listing ? "Available on the Shopify App Store" : "Shopify App Store review in progress"}</div>
               <h1>Shopify orders in.<br /><span className="headline-accent">Clean QuickBooks out.</span></h1>
               <p className="lede">
                 SyncStock is a focused Shopify → QuickBooks workflow for merchants who are done copying orders by hand — and unwilling to trust automation that fails silently.
               </p>
               <div className="hero-actions">
-                <a href="/signup" className="btn btn-large">Start with 20 free orders</a>
+                <a href={target} className="btn btn-large">{action}</a>
                 <a href="#product" className="text-link">See the workflow <span>↘</span></a>
               </div>
               <div className="launch-proof-row">
@@ -141,7 +146,7 @@ export default function LandingPage() {
               <div><span>01</span><h3>Connect</h3><p>Authorize Shopify and QuickBooks Online.</p></div>
               <div><span>02</span><h3>Map</h3><p>Match Shopify variants to the correct QuickBooks items.</p></div>
               <div><span>03</span><h3>Verify</h3><p>SyncStock drafts the accounting result and checks the totals.</p></div>
-              <div><span>04</span><h3>Record</h3><p>Only reconciled orders proceed; blocked orders stay visible for review.</p></div>
+              <div><span>04</span><h3>Record</h3><p>Only reconciled orders proceed. Blocked orders stay visible for review.</p></div>
             </div>
           </div>
         </section>
@@ -153,7 +158,7 @@ export default function LandingPage() {
               <h2>We would rather stop a sync than guess with your books.</h2>
               <p>SyncStock focuses on supported accounting workflows, blocks unsupported cases before they reach QuickBooks, and keeps sync results visible so merchants can review what happened.</p>
               <div className="trust-actions">
-                <a className="btn" href="/signup">Start with 20 free orders</a>
+                <a className="btn" href={target}>{action}</a>
                 <a className="btn btn-secondary" href="/feedback">Leave feedback</a>
               </div>
             </div>
@@ -172,7 +177,7 @@ export default function LandingPage() {
                 <p className="section-kicker">LAUNCH PRICING</p>
                 <h2>Simple pricing that scales with order volume.</h2>
               </div>
-              <p>Every account starts with 20 free synced orders. No card required to test the workflow.</p>
+              <p>{listing ? "Start with 20 free synced orders." : "At launch, each store gets 20 free synced orders. Public installation is pending."}</p>
             </div>
             <div className="pricing-grid">
               {plans.map((plan) => (
@@ -184,7 +189,7 @@ export default function LandingPage() {
                   </div>
                   <div className="order-limit">{plan.orders}</div>
                   <ul>{plan.features.map((item) => <li key={item}><span>✓</span>{item}</li>)}</ul>
-                  <a className={plan.featured ? "btn pricing-button" : "btn btn-secondary pricing-button"} href="/signup">Start free</a>
+                  <a className={plan.featured ? "btn pricing-button" : "btn btn-secondary pricing-button"} href={target}>{action}</a>
                 </article>
               ))}
             </div>
@@ -199,18 +204,18 @@ export default function LandingPage() {
           <div className="faq-grid">
             <div><h3>What does SyncStock focus on?</h3><p>Paid Shopify orders → QuickBooks Online sales receipts, explicit product mapping, reconciliation checks, retry safety, and visible sync history.</p></div>
             <div><h3>What happens if the totals do not match?</h3><p>The order is blocked rather than forced into QuickBooks. The goal is to make unsupported or questionable accounting visible instead of silently writing it.</p></div>
-            <div><h3>Can I try it before paying?</h3><p>Yes. New accounts start with 20 free synced orders and do not require a card to create the account.</p></div>
+            <div><h3>Can I try it before paying?</h3><p>The first 20 synced orders are free once you install SyncStock through Shopify.</p></div>
             <div><h3>Can I send product feedback?</h3><p>Yes. Signed-in users can submit bugs, feature requests, onboarding friction, and ratings through the in-product feedback page.</p></div>
           </div>
         </section>
 
         <section className="container final-cta launch-final-cta">
           <div>
-            <p className="section-kicker">INITIAL RELEASE</p>
+            <p className="section-kicker">{listing ? "GET STARTED" : "COMING SOON"}</p>
             <h2>Stop babysitting order entry.</h2>
-            <p>Connect your store, map your products, and keep eligible paid orders moving into QuickBooks with visible checks.</p>
+            <p>{listing ? "Connect your store and map your products to start syncing eligible paid orders." : "Email us to hear when installation opens. Already installed? Open SyncStock from Apps in Shopify Admin."}</p>
           </div>
-          <a href="/signup" className="btn btn-large">Start with 20 free orders</a>
+          <a href={target} className="btn btn-large">{action}</a>
         </section>
       </main>
       <Footer />

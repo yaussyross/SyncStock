@@ -11,7 +11,7 @@ export default function DocsPage() {
 
       <h2>1. Open SyncStock from Shopify Admin</h2>
       <p>
-        Install SyncStock and open it from the Apps section of your Shopify Admin. The embedded App Home
+        After installation, open <a href="/quickbooks">SyncStock</a> from Apps in Shopify Admin. The embedded App Home
         shows your store connection, QuickBooks connection, current plan, mappings, and recent sync activity.
       </p>
 
@@ -21,8 +21,8 @@ export default function DocsPage() {
         Choose the company you want to sync and approve access. If the company is missing, check that
         the Intuit account you used has admin access to that company. If you see Assign admin, confirm
         with the current app admin before continuing. Replacing them can remove their settings.
-        Return to SyncStock in Shopify
-        Admin and open Map products to confirm that the QuickBooks catalog loads.
+        Return to SyncStock in Shopify Admin and open Map products to confirm that the QuickBooks catalog loads.
+        See <a href="/quickbooks/connect">connection help</a> or <a href="/quickbooks/disconnected">what to check after disconnecting</a>.
       </p>
 
       <h2>3. Map products</h2>
@@ -73,7 +73,7 @@ export default function DocsPage() {
       <h2>Need help?</h2>
       <p>
         Visit <a href="/support">Support</a> or email
-        <a href="mailto:support@syncstock.app"> support@syncstock.app</a>.
+        <a href="mailto:yaussyross@gmail.com"> yaussyross@gmail.com</a>.
       </p>
     </main>
   );
