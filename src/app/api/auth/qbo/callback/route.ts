@@ -37,6 +37,16 @@ function embeddedReturnUrl(shopDomain: string) {
   return `${process.env.APP_URL}/shopify/app?connected=qbo`;
 }
 
+function returnWithoutConnection(shopDomain: string, reason: "cancelled" | "incomplete" | "exchange") {
+  const destination = new URL(embeddedReturnUrl(shopDomain));
+  destination.searchParams.delete("connected");
+  destination.searchParams.set("syncstock_qbo", reason);
+  const response = NextResponse.redirect(destination);
+  response.headers.set("Cache-Control", "no-store");
+  response.headers.set("Referrer-Policy", "no-referrer");
+  return response;
+}
+
 export async function GET(req: NextRequest) {
   const returnedState = req.nextUrl.searchParams.get("state");
   if (!returnedState) {
@@ -70,6 +80,13 @@ export async function GET(req: NextRequest) {
     if (!shopify || shopify.shopDomain !== embeddedState.shopDomain) {
       return NextResponse.json({ error: "Shopify session no longer matches this account." }, { status: 403 });
     }
+
+    // Intuit can return a denial without a realm. Only return to the verified
+    // shop and never forward OAuth parameters or change an existing connection.
+    const params = req.nextUrl.searchParams;
+    if (params.has("error") || !params.get("code") || !params.get("realmId")) {
+      return returnWithoutConnection(embeddedState.shopDomain, params.get("error") === "access_denied" ? "cancelled" : "incomplete");
+    }
   }
 
   if (process.env.SYNCSTOCK_SANDBOX === "true" && (process.env.QBO_ENVIRONMENT !== "sandbox" || !process.env.SANDBOX_QBO_REALM_ID || req.nextUrl.searchParams.get("realmId") !== process.env.SANDBOX_QBO_REALM_ID)) {
@@ -83,8 +100,19 @@ export async function GET(req: NextRequest) {
     redirectUri: `${process.env.APP_URL}/api/auth/qbo/callback`,
   });
 
-  const authResponse = await oauthClient.createToken(req.url);
-  const token = authResponse.getJson();
+  let token;
+  try {
+    const authResponse = await oauthClient.createToken(req.url);
+    token = authResponse.getJson();
+    if (embeddedState && (!token?.access_token || !token?.refresh_token ||
+        !Number.isFinite(Number(token.expires_in)) || Number(token.expires_in) <= 0)) {
+      return returnWithoutConnection(embeddedState.shopDomain, "exchange");
+    }
+  } catch (error) {
+    // Never surface the provider response or a callback URL with a one-time code.
+    if (!embeddedState) throw error;
+    return returnWithoutConnection(embeddedState.shopDomain, "exchange");
+  }
   const realmId = req.nextUrl.searchParams.get("realmId");
 
   if (!realmId) {
@@ -117,6 +145,8 @@ export async function GET(req: NextRequest) {
       : `${process.env.APP_URL}/dashboard?connected=qbo`;
 
   const res = NextResponse.redirect(destination);
+  res.headers.set("Cache-Control", "no-store");
+  res.headers.set("Referrer-Policy", "no-referrer");
   res.cookies.delete("qbo_oauth_state");
   res.cookies.delete("qbo_oauth_mobile_user");
   return res;
